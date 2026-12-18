@@ -1,9 +1,9 @@
 ﻿import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildWeapons, casingGeo, MAT, applyModels } from './weapons.js?v=4';
-import { createSoldier } from './soldier.js?v=4';
-import { createPost } from './post.js?v=4';
-import { decorate } from './decor.js?v=4';
+import { buildWeapons, casingGeo, MAT, applyModels } from './weapons.js?v=6';
+import { createSoldier } from './soldier.js?v=6';
+import { createPost } from './post.js?v=6';
+import { decorate } from './decor.js?v=6';
 
 // ================= Grundgerüst =================
 const canvas = document.getElementById('c');
@@ -1545,10 +1545,10 @@ function solveVmArm(A, hand, dt, snap) {
 let vmArmsSnap = true;
 function updateVmArms(vm) {
   const on = vm.g.visible && player.alive;
-  vmArms.R.g.visible = vmArms.L.g.visible = on;
+  vmArms.R.g.visible = on; vmArms.L.g.visible = on && !vm.oneHand; vm.lhand.visible = !vm.oneHand;
   if (!on) { vmArmsSnap = true; return; }
   solveVmArm(vmArms.R, vm.rhand, 1 / 60, vmArmsSnap);
-  solveVmArm(vmArms.L, vm.lhand, 1 / 60, vmArmsSnap);
+  if (!vm.oneHand) solveVmArm(vmArms.L, vm.lhand, 1 / 60, vmArmsSnap);
   vmArmsSnap = false;
 }
 

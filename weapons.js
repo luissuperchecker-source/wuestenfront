@@ -270,7 +270,7 @@ export function buildWeapons() {
     ak: { name: 'AK-47', key: 'ak', model: finish(buildAR(), 0.8), mag: 30, reserve: 150, rpm: 600, auto: true, dmg: 34, head: 2.2, range: 1, spread: 0.035, adsSpread: 0.004, recoil: 0.016, reload: 1.5, adsFov: 52, adsTime: 10, sound: 'ak', hip: new THREE.Vector3(0.2, -0.2, -0.52), move: 0.97 },
     grease: { name: 'M3 GREASE GUN', key: 'grease', model: finish(buildSMG(), 0.9), mag: 30, reserve: 180, rpm: 450, auto: true, dmg: 30, head: 1.9, range: 0.7, spread: 0.03, adsSpread: 0.005, recoil: 0.009, reload: 1.3, adsFov: 56, adsTime: 14, sound: 'grease', hip: new THREE.Vector3(0.18, -0.18, -0.44), move: 1.05 },
     shotgun: { name: 'SCHROTFLINTE', key: 'shotgun', model: finish(buildAR(), 0.8), mag: 6, reserve: 36, rpm: 75, auto: false, dmg: 15, pellets: 9, head: 1.5, range: 0.3, spread: 0.07, adsSpread: 0.045, recoil: 0.05, reload: 1.6, adsFov: 62, adsTime: 12, sound: 'shotgun', hip: new THREE.Vector3(0.2, -0.2, -0.52), move: 1 },
-    pistol: { name: 'MAKAROV', key: 'pistol', model: finish(buildPistol(), 1), mag: 15, reserve: 60, rpm: 420, auto: false, dmg: 31, head: 2.2, range: 0.8, spread: 0.022, adsSpread: 0.005, recoil: 0.02, reload: 0.95, adsFov: 62, adsTime: 16, sound: 'pistol', hip: new THREE.Vector3(0.15, -0.16, -0.36), move: 1.05 },
+    pistol: { name: 'MAKAROV', key: 'pistol', model: finish(buildPistol(), 1), mag: 15, reserve: 60, rpm: 420, auto: false, dmg: 31, head: 2.2, range: 0.8, spread: 0.022, adsSpread: 0.005, recoil: 0.02, reload: 0.95, adsFov: 62, adsTime: 16, sound: 'pistol', hip: new THREE.Vector3(0.16, -0.17, -0.5), move: 1.05 },
   };
 }
 
@@ -395,6 +395,8 @@ export async function applyModels(ALL, base = 'models/') {
     m.flash.position.set(0, boreY + off.y, b2.min.z + off.z - 0.02);
     m.rhHome.set(0, grip.y + off.y + 0.05, grip.z + off.z); m.rhand.position.copy(m.rhHome);
     m.lhHome.set(-0.005, foreY + off.y - 0.01, fz + off.z); m.lhand.position.copy(m.lhHome);
+    if (key === 'pistol') m.oneHand = true; // Pistole einhändig (wie viele Shooter), sonst verknoten sich die Hände
+    if (key === 'pistol') { m.rhand.children.forEach((ch, i) => { if (i < 6) ch.visible = false; }); }
     if (key === 'pistol') { m.lhHome.set(-0.02, grip.y + off.y + 0.02, grip.z + off.z + 0.01); m.lhand.position.copy(m.lhHome); }
     m.eject.set(0.03, sightY - 0.04, grip.z + off.z - 0.12);
     // ---- Zielvisiere & Anbauteile ----
