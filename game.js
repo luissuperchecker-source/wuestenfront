@@ -484,7 +484,7 @@ class Soldier {
     this.kills = 0; this.deaths = 0; this.lastFire = -9; this.lastShotSeen = -9;
     this.m = createSoldier(team); this.m.root.visible = false; scene.add(this.m.root);
     this.flash = makeFlash(); this.flash.scale.setScalar(0.45); this.m.muzzle.add(this.flash);
-    this.gunKey = isPlayer ? 'ar' : ['ar', 'ar', 'smg', 'sniper', 'ar'][Math.floor(Math.random() * 5)];
+    this.gunKey = isPlayer ? 'ar' : ['ar', 'ak', 'smg', 'sniper', 'ar', 'ak', 'grease', 'shotgun'][Math.floor(Math.random() * 8)];
     if (!isPlayer) {
       this.tag = nameSprite('BOT ' + name, team === 'b' ? '#6fb8ff' : '#ff6a6a'); this.tag.position.y = 2.15; this.m.root.add(this.tag);
       this.path = null; this.pi = 0; this.target = null; this.seeT = 0; this.thinkT = Math.random(); this.burst = 0; this.strafe = 0; this.ammo = 30; this.reloadT = 0; this.deathT = 0; this.nades = 1;
@@ -514,7 +514,7 @@ function giveGun(s) {
   const r = new THREE.Vector3(0, src.rhHome.y - 0.05, src.rhHome.z).add(off), l = src.lhHome.clone().add(off);
   s.m.setGun(g, r, l, src.flash.position.z + off.z, src.flash.position.y + off.y);
 }
-let primaryKey = localStorage.getItem('wf_primary') || 'ar';
+let primaryKey = localStorage.getItem('wf_primary') || 'ar'; if (!['ar', 'ak', 'smg', 'grease', 'shotgun', 'sniper'].includes(primaryKey)) primaryKey = 'ar';
 const casings = [];
 const casingM = MAT.brass;
 
@@ -723,7 +723,10 @@ function tryFire(press) {
   player.pitch = Math.min(1.5, player.pitch + kp); player.yaw += ky;
   player.recoilP += kp * (w.bolt ? 0.85 : 0.7); player.recoilY += ky * 0.7;
   vmKick = w.bolt ? 2.2 : 1;
-  shoot(player, player.eye, dir, w.dmg, w.head, true, w.range);
+  if (w.pellets) {
+    // Schrotflinte: mehrere Kugeln im Streukegel
+    for (let i = 0; i < w.pellets; i++) { const d2 = new THREE.Vector3(0, 0, -1); const a2 = Math.random() * Math.PI * 2, r3 = Math.sqrt(Math.random()) * sp * 1.4; d2.x += Math.cos(a2) * r3; d2.y += Math.sin(a2) * r3; d2.normalize().applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ')); shoot(player, player.eye, d2, w.dmg, w.head, true, w.range); }
+  } else shoot(player, player.eye, dir, w.dmg, w.head, true, w.range);
   const m = w.model; m.flash.visible = true; m.flash.material.rotation = Math.random() * 6; m.flash.scale.setScalar(m.flash.scale.x * (0.85 + Math.random() * 0.3) || 0.2); flashT = 0.045;
   flashLight.position.copy(player.eye).addScaledVector(dir, 1); flashLight.intensity = 8;
   if (w.bolt) { player.boltT = 1.0; if (w.ammo > 0) setTimeout(() => { noiseHit(1300, 0.08, 0.35, 2); noiseHit(2400, 0.06, 0.35, 3, 0.25); }, 250); }

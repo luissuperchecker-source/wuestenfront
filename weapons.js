@@ -264,15 +264,21 @@ function finish(m, leftGrip) {
 
 export function buildWeapons() {
   return {
-    ar: { name: 'STURMGEWEHR', key: 'ar', model: finish(buildAR(), 0.8), mag: 30, reserve: 150, rpm: 720, auto: true, dmg: 28, head: 2.3, range: 1, spread: 0.03, adsSpread: 0.003, recoil: 0.011, reload: 1.3, adsFov: 50, adsTime: 11, sound: 'rifle', hip: new THREE.Vector3(0.2, -0.2, -0.52), move: 1 },
-    smg: { name: 'MP WESPE', key: 'smg', model: finish(buildSMG(), 0.9), mag: 32, reserve: 192, rpm: 950, auto: true, dmg: 20, head: 2.0, range: 0.75, spread: 0.035, adsSpread: 0.006, recoil: 0.008, reload: 1.1, adsFov: 58, adsTime: 15, sound: 'smg', hip: new THREE.Vector3(0.18, -0.18, -0.44), move: 1.08 },
-    sniper: { name: 'FALKE .338', key: 'sniper', model: finish(buildSniper(), 0.7), mag: 5, reserve: 25, rpm: 50, auto: false, dmg: 110, head: 2.0, range: 1, spread: 0.09, adsSpread: 0.0, recoil: 0.06, reload: 2.0, adsFov: 16, adsTime: 7, sound: 'sniper', hip: new THREE.Vector3(0.2, -0.2, -0.58), move: 0.9, bolt: true },
-    pistol: { name: 'KOBRA PISTOLE', key: 'pistol', model: finish(buildPistol(), 1), mag: 15, reserve: 60, rpm: 420, auto: false, dmg: 31, head: 2.2, range: 0.8, spread: 0.022, adsSpread: 0.005, recoil: 0.02, reload: 0.95, adsFov: 62, adsTime: 16, sound: 'pistol', hip: new THREE.Vector3(0.15, -0.16, -0.36), move: 1.05 },
+    ar: { name: 'M4A1', key: 'ar', model: finish(buildAR(), 0.8), mag: 30, reserve: 150, rpm: 720, auto: true, dmg: 28, head: 2.3, range: 1, spread: 0.03, adsSpread: 0.003, recoil: 0.011, reload: 1.3, adsFov: 50, adsTime: 11, sound: 'rifle', hip: new THREE.Vector3(0.2, -0.2, -0.52), move: 1 },
+    smg: { name: 'SUOMI KP', key: 'smg', model: finish(buildSMG(), 0.9), mag: 32, reserve: 192, rpm: 950, auto: true, dmg: 20, head: 2.0, range: 0.75, spread: 0.035, adsSpread: 0.006, recoil: 0.008, reload: 1.1, adsFov: 58, adsTime: 15, sound: 'smg', hip: new THREE.Vector3(0.18, -0.18, -0.44), move: 1.08 },
+    sniper: { name: 'SCHARFSCHÜTZE', key: 'sniper', model: finish(buildSniper(), 0.7), mag: 5, reserve: 25, rpm: 50, auto: false, dmg: 110, head: 2.0, range: 1, spread: 0.09, adsSpread: 0.0, recoil: 0.06, reload: 2.0, adsFov: 16, adsTime: 7, sound: 'sniper', hip: new THREE.Vector3(0.2, -0.2, -0.58), move: 0.9, bolt: true },
+    ak: { name: 'AK-47', key: 'ak', model: finish(buildAR(), 0.8), mag: 30, reserve: 150, rpm: 600, auto: true, dmg: 34, head: 2.2, range: 1, spread: 0.035, adsSpread: 0.004, recoil: 0.016, reload: 1.5, adsFov: 52, adsTime: 10, sound: 'rifle', hip: new THREE.Vector3(0.2, -0.2, -0.52), move: 0.97 },
+    grease: { name: 'M3 GREASE GUN', key: 'grease', model: finish(buildSMG(), 0.9), mag: 30, reserve: 180, rpm: 450, auto: true, dmg: 30, head: 1.9, range: 0.7, spread: 0.03, adsSpread: 0.005, recoil: 0.009, reload: 1.3, adsFov: 56, adsTime: 14, sound: 'smg', hip: new THREE.Vector3(0.18, -0.18, -0.44), move: 1.05 },
+    shotgun: { name: 'SCHROTFLINTE', key: 'shotgun', model: finish(buildAR(), 0.8), mag: 6, reserve: 36, rpm: 75, auto: false, dmg: 15, pellets: 9, head: 1.5, range: 0.3, spread: 0.07, adsSpread: 0.045, recoil: 0.05, reload: 1.6, adsFov: 62, adsTime: 12, sound: 'sniper', hip: new THREE.Vector3(0.2, -0.2, -0.52), move: 1 },
+    pistol: { name: 'MAKAROV', key: 'pistol', model: finish(buildPistol(), 1), mag: 15, reserve: 60, rpm: 420, auto: false, dmg: 31, head: 2.2, range: 0.8, spread: 0.022, adsSpread: 0.005, recoil: 0.02, reload: 0.95, adsFov: 62, adsTime: 16, sound: 'pistol', hip: new THREE.Vector3(0.15, -0.16, -0.36), move: 1.05 },
   };
 }
 
 // ---------- Echte Modelle (Quaternius Ultimate Gun Pack, CC0) ----------
-const FILES = { ar: ['AssaultRifle2_1', 0.86, 0.03], smg: ['SubmachineGun_2', 0.58, 0.012], sniper: ['SniperRifle_1', 1.18, 0.03], pistol: ['Pistol_1', 0.21, 0.006] };
+// Echte PBR-Modelle aus dem "Free CC0 Guns & Explosives Pack" (3dmodelscc0, CC0): models/guns/<key>/model.fbx + Texturen
+// [Länge in m, Visier-Absenkung, Mündung erzwingen (null = automatisch)]
+const FILES = { ar: [0.84, 0.03, null], ak: [0.88, 0.03, null], smg: [0.84, 0.02, null], grease: [0.74, 0.02, null], shotgun: [1.0, 0.02, null], sniper: [1.15, 0.03, null], pistol: [0.18, 0.006, null] };
+const OPTIC = { ar: 'holo', ak: 'dot', smg: 'dot', grease: 'holo', shotgun: 'dot' };
 function pbr(old) {
   const n = (old.name || '').toLowerCase();
   const c = old.color ? old.color.clone() : new THREE.Color(0x333333);
@@ -338,13 +344,24 @@ async function part(file, size, alongZ) {
 export async function applyModels(ALL, base = 'models/') {
   const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js');
   const { MTLLoader } = await import('three/addons/loaders/MTLLoader.js');
+  const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
   OBJL = OBJLoader; MTLL = MTLLoader; partBase = base;
-  await Promise.all(Object.entries(FILES).map(async ([key, [file, len, sightDrop]]) => {
-    const mtl = await new MTLLoader().setPath(base).loadAsync(file + '.mtl'); mtl.preload();
-    const obj = await new OBJLoader().setMaterials(mtl).setPath(base).loadAsync(file + '.obj');
-    obj.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(pbr) : pbr(o.material); });
+  // Texturen, die im FBX verlinkt sind, nicht laden (wir setzen eigene)
+  const mgr = new THREE.LoadingManager(); mgr.setURLModifier(u => /\.(png|jpe?g|tga|tif)$/i.test(u) ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' : u);
+  const texL = new THREE.TextureLoader();
+  const tex = (u, srgb) => new Promise(r => texL.load(u, t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; r(t); }, undefined, () => r(null)));
+  await Promise.all(Object.entries(FILES).map(async ([key, [len, sightDrop, forceFlip]]) => {
+    if (!ALL[key]) return;
+    const dir = base + 'guns/' + key + '/';
+    const [fbx, map, nrm, rough, metal, dx] = await Promise.all([new FBXLoader(mgr).loadAsync(dir + 'model.fbx'), tex(dir + 'color.jpg', true), tex(dir + 'normal.jpg'), tex(dir + 'rough.jpg'), tex(dir + 'metal.jpg'), ['ak', 'grease', 'shotgun'].includes(key)]);
+    const mat = new THREE.MeshStandardMaterial({ map, normalMap: nrm, roughnessMap: rough, metalnessMap: metal, roughness: 1, metalness: metal ? 1 : 0.4, envMapIntensity: 1.3 });
+    if (nrm && dx) mat.normalScale.set(1, -1);
+    fbx.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; } if (o.isLight || o.isCamera) o.visible = false; });
+    const obj = new THREE.Group(); obj.add(fbx);
     // Ausrichten: längste Achse -> z
+    obj.updateMatrixWorld(true);
     let box = new THREE.Box3().setFromObject(obj), sz = box.getSize(new THREE.Vector3());
+    if (sz.y > sz.z && sz.y > sz.x) { obj.rotation.x = Math.PI / 2; obj.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(obj); sz = box.getSize(new THREE.Vector3()); }
     if (sz.x > sz.z) obj.rotation.y = Math.PI / 2;
     obj.updateMatrixWorld(true);
     // Alle Punkte einsammeln
@@ -353,7 +370,7 @@ export async function applyModels(ALL, base = 'models/') {
     box = new THREE.Box3().setFromPoints(pts); sz = box.getSize(new THREE.Vector3()); const ctr = box.getCenter(new THREE.Vector3());
     // Mündung finden: Griff/Magazin hängen unten und eher hinten
     const low = pts.filter(p => p.y < box.min.y + sz.y * 0.3); const lowZ = low.reduce((s, p) => s + p.z, 0) / Math.max(1, low.length);
-    const flip = lowZ < ctr.z; // Griff auf -z => Mündung ist +z => umdrehen
+    const flip = forceFlip ?? (lowZ < ctr.z); // Griff auf -z => Mündung ist +z => umdrehen
     const s = len / sz.z;
     const wrap = new THREE.Group(); wrap.add(obj); wrap.scale.setScalar(s); if (flip) wrap.rotation.y = Math.PI;
     wrap.updateMatrixWorld(true);
@@ -382,24 +399,16 @@ export async function applyModels(ALL, base = 'models/') {
     m.eject.set(0.03, sightY - 0.04, grip.z + off.z - 0.12);
     // ---- Zielvisiere & Anbauteile ----
     const muzzleZ = b2.min.z + off.z, boreAbs = boreY + off.y;
-    if (key === 'ar' || key === 'smg') {
+    if (OPTIC[key]) {
       const top = b2.max.y + off.y, sightH = 0.1;
       const lift = sightH - 0.045 - top; wrap.position.y += lift; // Waffe unter das Visier schieben
       for (const k of ['rhHome', 'lhHome']) m[k].y += lift; m.rhand.position.copy(m.rhHome); m.lhand.position.copy(m.lhHome);
       m.flash.position.y += lift;
-      const sight = makeOptic(key === 'ar' ? 'holo' : 'dot'); sight.position.set(0, sightH, grip.z + off.z - (key === 'ar' ? 0.08 : 0.06)); m.g.add(sight);
-      m.sightY = sightH; m.adsZ = key === 'ar' ? -0.13 : -0.29;
+      const holo = OPTIC[key] === 'holo';
+      const sight = makeOptic(OPTIC[key]); sight.position.set(0, sightH, grip.z + off.z - (holo ? 0.08 : 0.06)); m.g.add(sight);
+      m.sightY = sightH; m.adsZ = holo ? -0.13 : -0.29;
     }
-    const lift2 = (key === 'ar' || key === 'smg') ? wrap.position.y - off.y : 0;
-    if (key === 'smg') {
-      const sil = await part('Silencer_1', 0.17, true); sil.position.set(0, boreAbs + lift2, muzzleZ - 0.085); m.g.add(sil);
-      m.flash.position.z = muzzleZ - 0.18; m.flash.scale.setScalar(0.07);
-    }
-    if (key === 'ar') {
-      const gp = await part('Grip', 0.085, false); gp.position.set(0, foreY + off.y + lift2 - 0.04, fz + off.z); m.g.add(gp);
-      m.lhHome.set(-0.012, foreY + off.y + lift2 - 0.03, fz + off.z + 0.005); m.lhand.position.copy(m.lhHome);
-      const fl = await part('Flashlight', 0.1, true); fl.position.set(0.032, boreAbs + lift2 + 0.004, fz + off.z - 0.06); m.g.add(fl);
-    }
+
     // Magazin/Verschluss sind Teil des Modells -> Platzhalter
     m.mag = new THREE.Object3D(); m.g.add(m.mag); m.magHome = m.mag.position.clone();
     m.bolt = new THREE.Object3D(); m.g.add(m.bolt); m.boltHome = m.bolt.position.clone();
