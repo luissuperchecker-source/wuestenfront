@@ -1,9 +1,9 @@
 ﻿import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildWeapons, casingGeo, MAT, applyModels } from './weapons.js?v=3';
-import { createSoldier } from './soldier.js?v=3';
-import { createPost } from './post.js?v=3';
-import { decorate } from './decor.js?v=3';
+import { buildWeapons, casingGeo, MAT, applyModels } from './weapons.js?v=4';
+import { createSoldier } from './soldier.js?v=4';
+import { createPost } from './post.js?v=4';
+import { decorate } from './decor.js?v=4';
 
 // ================= Grundgerüst =================
 const canvas = document.getElementById('c');
@@ -21,12 +21,28 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xe9cfa3, 30, 140);
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 400);
 let BASE_FOV = 75;
-const settings = { vol: +(localStorage.getItem('wf_vol') ?? 0.8), fov: +(localStorage.getItem('wf_fov') ?? 78), quality: +(localStorage.getItem('wf_q') ?? 2) };
+const settings = { vol: +(localStorage.getItem('wf_vol') ?? 0.8), fov: +(localStorage.getItem('wf_fov') ?? 78), quality: +(localStorage.getItem('wf_q') ?? 2), aim: localStorage.getItem('wf_aim') || 'cs2' };
 BASE_FOV = settings.fov;
+let CS2 = settings.aim === 'cs2';
+// Spray-Muster (rad): up = Schüsse nach oben, v = Steigung je Schuss, dann seitliches Pendeln (h Weite, f Tempo)
+const SPRAY = {
+  ar: { up: 9, v: 0.0105, h: 0.028, f: 0.42, ph: 0.3 },
+  ak: { up: 10, v: 0.0135, h: 0.042, f: 0.38, ph: -0.4 },
+  smg: { up: 8, v: 0.0065, h: 0.022, f: 0.55, ph: 0 },
+  grease: { up: 7, v: 0.008, h: 0.02, f: 0.5, ph: 0.6 },
+  pistol: { up: 4, v: 0.012, h: 0.012, f: 0.8, ph: 0 },
+  shotgun: { up: 1, v: 0, h: 0, f: 1, ph: 0 },
+  sniper: { up: 1, v: 0, h: 0, f: 1, ph: 0 },
+};
 function applyQuality() {
   const q = settings.quality;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q === 0 ? 1 : 1.5));
-  renderer.shadowMap.enabled = q > 0;
+  // -1 = KARTOFFEL: winzige Auflösung, pixelig, keine Schatten/Effekte, kurze Sicht
+  renderer.setPixelRatio(q < 0 ? 0.3 : Math.min(devicePixelRatio, q === 0 ? 1 : 1.5));
+  renderer.domElement.style.imageRendering = q < 0 ? 'pixelated' : '';
+  if (scene.fog) { scene.fog.near = q < 0 ? 15 : (scene.fog.userData.n ??= scene.fog.near); scene.fog.far = q < 0 ? 55 : (scene.fog.userData.f ??= scene.fog.far); if (q >= 0 && scene.fog.userData.n !== undefined) { scene.fog.near = scene.fog.userData.n; scene.fog.far = scene.fog.userData.f; } }
+  scene.traverse(o => { if (o.isMesh && o.material) [].concat(o.material).forEach(m => { if (m.userData.map === undefined) m.userData.map = m.map || null; m.map = q < 0 ? null : m.userData.map; m.flatShading = q < 0; }); if (o.isInstancedMesh) o.visible = q >= 0 || o.count < 20; });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = q > 0; renderer.toneMappingExposure = q < 0 ? 1.15 : renderer.toneMappingExposure;
   if (typeof sun !== 'undefined') { sun.shadow.mapSize.set(q === 2 ? 2048 : 1024, q === 2 ? 2048 : 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
   if (typeof post !== 'undefined' && post) { post.bloom.enabled = q === 2; post.setSize(innerWidth, innerHeight); }
@@ -520,7 +536,7 @@ const casingM = MAT.brass;
 
 // ================= Spieler =================
 const player = new Soldier('b', 'Du', true);
-Object.assign(player, { pitch: 0, eyeH: 1.65, onGround: true, wi: 0, ads: 0, reloading: 0, reloadMax: 1, emptyReload: false, switching: 0, boltT: 0, recoilP: 0, recoilY: 0, spreadAdd: 0, regenT: 0, bobT: 0, lastStep: 0, crouch: false, deadT: 0, nades: 2, streak: 0, lastKiller: null, loadout: [] });
+Object.assign(player, { pitch: 0, eyeH: 1.65, onGround: true, wi: 0, ads: 0, reloading: 0, reloadMax: 1, emptyReload: false, switching: 0, boltT: 0, recoilP: 0, recoilY: 0, sprayN: 0, sprayT: 0, punchP: 0, punchY: 0, punchS: 0, punchSY: 0, spreadAdd: 0, regenT: 0, bobT: 0, lastStep: 0, crouch: false, deadT: 0, nades: 2, streak: 0, lastKiller: null, loadout: [] });
 soldiers.push(player);
 NAMES_B.forEach(n => { const b = new Soldier('b', n); bots.push(b); soldiers.push(b); });
 NAMES_R.forEach(n => { const b = new Soldier('r', n); bots.push(b); soldiers.push(b); });
@@ -677,6 +693,7 @@ function bindSeg(id, get, set) { const bs = document.querySelectorAll('#' + id +
 document.querySelectorAll('#mapsel button').forEach(b => { b.classList.toggle('on', b.dataset.v === MAPID); b.onclick = () => { if (b.dataset.v === MAPID) return; localStorage.setItem('wf_map', b.dataset.v); location.reload(); }; });
 $('sub').textContent = 'Karte: ' + MAPS[MAPID] + ' – das erste Team mit 40 Abschüssen gewinnt.';
 bindSeg('qual', () => settings.quality, v => { settings.quality = v; localStorage.setItem('wf_q', v); applyQuality(); });
+bindSeg('aim', () => settings.aim === 'cs2' ? 1 : 0, v => { settings.aim = v ? 'cs2' : 'ads'; CS2 = !!v; localStorage.setItem('wf_aim', settings.aim); });
 setTimeout(() => bindSeg('diff', () => difficulty, v => { difficulty = v; localStorage.setItem('wf_diff', v); }), 0);
 // Waffenbilder im Menü aus den Modellen rendern
 async function renderPickImages() {
@@ -742,18 +759,38 @@ function tryFire(press) {
   let sp = player.ads > 0.85 ? w.adsSpread : w.spread * (moving ? 1.6 : 1) * (player.crouch ? 0.7 : 1);
   sp += player.spreadAdd * (player.ads > 0.85 ? 0.35 : 1);
   if (!player.onGround) sp += 0.06;
+  let sprX = 0, sprY = 0;
+  if (CS2) {
+    // Wie CS2: Stillstehen = präzise (1. Schuss perfekt), Laufen/Springen = extrem ungenau, festes Spray-Muster
+    const spd = Math.hypot(player.vel.x, player.vel.z);
+    const n = player.sprayN; player.sprayN++; player.sprayT = 0.32 + 60 / w.rpm;
+    const scopedS = w.bolt && player.ads > 0.85;
+    sp = (w.pellets ? w.spread : n === 0 ? 0.0006 : w.spread * 0.18) * (player.crouch ? 0.75 : 1);
+    if (spd > 1.2) sp += Math.min(1, (spd - 1.2) / 4) * (w.pellets ? 0.03 : w.key === 'pistol' ? 0.035 : 0.09);
+    if (!player.onGround) sp += 0.16;
+    if (w.bolt && !scopedS) sp = Math.max(sp, 0.09); // Noscope = Glück
+    if (scopedS && spd < 1.2 && player.onGround) sp = 0.0003;
+    const pat = SPRAY[w.key] || SPRAY.ar;
+    sprY = Math.min(n, pat.up) * pat.v * (1 - Math.max(0, n - pat.up) * 0) + (n > pat.up ? 0 : 0);
+    sprX = n > pat.up ? Math.sin((n - pat.up) * pat.f + pat.ph) * pat.h : (n > 2 ? Math.sin(n * 0.9) * pat.h * 0.15 : 0);
+  }
   player.spreadAdd = Math.min(0.05, player.spreadAdd + w.recoil * 0.7);
   const dir = new THREE.Vector3(0, 0, -1);
   const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * sp;
-  dir.x += Math.cos(a) * r; dir.y += Math.sin(a) * r; dir.normalize().applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+  dir.x += Math.cos(a) * r; dir.y += Math.sin(a) * r; dir.normalize().applyEuler(new THREE.Euler(player.pitch + sprY, player.yaw + sprX, 0, 'YXZ'));
+  if (CS2) {
+    // Kamera zeigt nur die Hälfte des Rückstoßes (Aim-Punch) – Kugeln fliegen das volle Muster, man muss runterziehen
+    player.punchP = sprY * 0.5 + (w.bolt || w.pellets ? w.recoil * 0.6 : 0); player.punchY = sprX * 0.5;
+  } else {
   const k = player.ads > 0.7 ? 0.65 : 1;
   const kp = w.recoil * k, ky = (Math.random() - 0.35) * w.recoil * 0.6 * k;
   player.pitch = Math.min(1.5, player.pitch + kp); player.yaw += ky;
   player.recoilP += kp * (w.bolt ? 0.85 : 0.7); player.recoilY += ky * 0.7;
+  }
   vmKick = w.bolt ? 2.2 : 1;
   if (w.pellets) {
     // Schrotflinte: mehrere Kugeln im Streukegel
-    for (let i = 0; i < w.pellets; i++) { const d2 = new THREE.Vector3(0, 0, -1); const a2 = Math.random() * Math.PI * 2, r3 = Math.sqrt(Math.random()) * sp * 1.4; d2.x += Math.cos(a2) * r3; d2.y += Math.sin(a2) * r3; d2.normalize().applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ')); shoot(player, player.eye, d2, w.dmg, w.head, true, w.range); }
+    for (let i = 0; i < w.pellets; i++) { const d2 = new THREE.Vector3(0, 0, -1); const a2 = Math.random() * Math.PI * 2, r3 = Math.sqrt(Math.random()) * sp * 1.4; d2.x += Math.cos(a2) * r3; d2.y += Math.sin(a2) * r3; d2.normalize().applyEuler(new THREE.Euler(player.pitch + sprY, player.yaw + sprX, 0, 'YXZ')); shoot(player, player.eye, d2, w.dmg, w.head, true, w.range); }
   } else shoot(player, player.eye, dir, w.dmg, w.head, true, w.range);
   const m = w.model; m.flash.visible = true; m.flash.material.rotation = Math.random() * 6; m.flash.scale.setScalar(m.flash.scale.x * (0.85 + Math.random() * 0.3) || 0.2); flashT = 0.045;
   flashLight.position.copy(player.eye).addScaledVector(dir, 1); flashLight.intensity = 8;
@@ -1355,7 +1392,7 @@ function updatePlayer(dt) {
   for (const b of boxes) if (p.vel.y > 0 && p.pos.x > b.min.x && p.pos.x < b.max.x && p.pos.z > b.min.z && p.pos.z < b.max.z && p.pos.y + h > b.min.y && p.pos.y < b.min.y) { p.vel.y = 0; p.pos.y = b.min.y - h; }
   p.eyeH += ((p.crouch ? 1.1 : 1.65) - p.eyeH) * Math.min(1, dt * 12);
   // Zielen / Feuer
-  const canAds = rightDown && !p.reloading && !sprint && p.switching <= 0 && p.boltT <= 0.15 && nadeT <= 0;
+  const canAds = rightDown && (!CS2 || w.bolt) && !p.reloading && !sprint && p.switching <= 0 && p.boltT <= 0.15 && nadeT <= 0;
   p.ads += ((canAds ? 1 : 0) - p.ads) * Math.min(1, dt * w.adsTime);
   fireCD -= dt; if (mouseDown && w.auto) tryFire(false);
   if (p.reloading > 0) { p.reloading -= dt; if (p.reloading <= 0) { const need = w.mag - w.ammo, take = Math.min(need, w.res); w.ammo += take; w.res -= take; p.reloading = 0; updateAmmo(); } }
@@ -1367,6 +1404,8 @@ function updatePlayer(dt) {
   const rp = p.recoilP * rec, rcy = p.recoilY * rec;
   p.pitch -= rp; p.yaw -= rcy; p.recoilP -= rp; p.recoilY -= rcy;
   p.spreadAdd = Math.max(0, p.spreadAdd - dt * 0.12);
+  if (p.sprayT > 0) { p.sprayT -= dt; } else { p.sprayN = Math.max(0, p.sprayN - dt * 30); if (p.sprayN < 1) p.sprayN = 0; p.sprayN = Math.floor(p.sprayN); }
+  { const back = Math.min(1, dt * (p.sprayT > 0 ? 4 : 9)); p.punchP -= p.punchP * back; p.punchY -= p.punchY * back; p.punchS += (p.punchP - p.punchS) * Math.min(1, dt * 30); p.punchSY += (p.punchY - p.punchSY) * Math.min(1, dt * 30); }
   p.regenT -= dt; if (p.regenT <= 0 && p.hp < 100) { p.hp = Math.min(100, p.hp + dt * 25); $('vig').style.opacity = Math.max(0, (100 - p.hp) / 120); }
   $('hpn').textContent = Math.ceil(p.hp); $('hpf').style.width = p.hp + '%'; $('hpf').style.background = p.hp < 35 ? '#ff4a4a' : '';
   // Kamera
@@ -1377,7 +1416,7 @@ function updatePlayer(dt) {
   const scoped = vm.scoped && p.ads > 0.85;
   const breath = scoped ? new THREE.Vector2(Math.sin(now * 0.9) * 0.0015, Math.sin(now * 1.7) * 0.001) : new THREE.Vector2();
   camera.position.set(p.pos.x, p.pos.y + p.eyeH + Math.abs(Math.sin(p.bobT)) * 0.05 * bobA - landKick * 0.08, p.pos.z);
-  camera.rotation.set(p.pitch + breath.y + (Math.random() - .5) * camShake * 0.06, p.yaw + breath.x + (Math.random() - .5) * camShake * 0.06, Math.sin(p.bobT) * 0.005 * bobA - side * 0.012 * (1 - p.ads), 'YXZ');
+  camera.rotation.set(p.pitch + p.punchS + breath.y + (Math.random() - .5) * camShake * 0.06, p.yaw + p.punchSY + breath.x + (Math.random() - .5) * camShake * 0.06, Math.sin(p.bobT) * 0.005 * bobA - side * 0.012 * (1 - p.ads), 'YXZ');
   camera.fov += ((BASE_FOV + (w.adsFov - BASE_FOV) * (vm.scoped ? (p.ads > 0.85 ? 1 : p.ads * 0.25) : p.ads) + (sprint ? 7 : 0)) - camera.fov) * Math.min(1, dt * 14); camera.updateProjectionMatrix();
   $('scope').style.display = scoped ? 'block' : 'none'; vm.g.visible = !scoped;
   // ---- Ansichtsmodell ----
@@ -1425,8 +1464,8 @@ function updatePlayer(dt) {
   // Hülsen
   for (let i = casings.length - 1; i >= 0; i--) { const c = casings[i]; c.life -= dt; c.v.y -= 6 * dt; c.m.position.addScaledVector(c.v, dt * 0.35); c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt; if (c.life <= 0) { vmScene.remove(c.m); casings.splice(i, 1); if (Math.random() < 0.5) noiseHit(5000, 0.03, 0.05, 8, 0.1); } }
   // Fadenkreuz
-  const spr = (p.ads > 0.7 ? 0 : (w.spread * (spd > 1 ? 1.6 : 1) + p.spreadAdd) * 300 + 6);
-  const cr = $('cross'); cr.style.opacity = p.ads > 0.6 || sprint ? 0 : 1;
+  const spr = CS2 ? 3 : (p.ads > 0.7 ? 0 : (w.spread * (spd > 1 ? 1.6 : 1) + p.spreadAdd) * 300 + 6);
+  const cr = $('cross'); cr.style.opacity = p.ads > 0.6 || (sprint && !CS2) ? 0 : 1; cr.classList.toggle('cs', CS2);
   cr.children[0].style.top = (-spr - 9) + 'px'; cr.children[1].style.top = spr + 'px'; cr.children[2].style.left = (-spr - 9) + 'px'; cr.children[3].style.left = spr + 'px';
   const ad = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation); let tagTxt = '';
   const wt = rayWorld(camera.position, ad, 120).t;
