@@ -551,28 +551,56 @@ function audioBus() {
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
   reverb = actx.createConvolver(); reverb.buffer = ir; const rg = actx.createGain(); rg.gain.value = 0.55; reverb.connect(rg).connect(master);
 }
+// Taktik-Shooter-Klang: harter Knall (Crack) + Körper + tiefer Wumms + Hall-Schwanz + Mechanik, gesättigt & komprimiert
+// crack: Höhen-Knall, body: Mittenfrequenz, thump: Bass, tail: Nachhall-Länge, mech: Klacken, drive: Verzerrung
 const SND = {
-  rifle: { hp: 5200, dec: 0.16, boom: 120, boomDec: 0.2, vol: 1, rev: 0.35 },
-  smg: { hp: 2200, dec: 0.09, boom: 160, boomDec: 0.1, vol: 0.6, rev: 0.15 },
-  sniper: { hp: 6000, dec: 0.45, boom: 70, boomDec: 0.5, vol: 1.3, rev: 0.75 },
-  pistol: { hp: 4200, dec: 0.12, boom: 170, boomDec: 0.14, vol: 0.85, rev: 0.3 },
+  rifle:   { crack: 1, body: 1500, bodyQ: 0.9, thump: 62, thumpV: 1.2, dur: 0.11, tail: 0.55, drive: 3.2, mech: 0.35, vol: 1, rev: 0.4 },
+  ak:      { crack: 1.1, body: 950, bodyQ: 0.8, thump: 52, thumpV: 1.5, dur: 0.13, tail: 0.65, drive: 4, mech: 0.45, vol: 1.1, rev: 0.45 },
+  smg:     { crack: 0.8, body: 2100, bodyQ: 1.1, thump: 85, thumpV: 0.7, dur: 0.07, tail: 0.3, drive: 2.5, mech: 0.5, vol: 0.75, rev: 0.25 },
+  grease:  { crack: 0.7, body: 800, bodyQ: 0.9, thump: 70, thumpV: 1.1, dur: 0.09, tail: 0.38, drive: 3, mech: 0.6, vol: 0.85, rev: 0.3 },
+  shotgun: { crack: 1.2, body: 650, bodyQ: 0.6, thump: 45, thumpV: 1.9, dur: 0.2, tail: 0.9, drive: 4.5, mech: 0.3, vol: 1.3, rev: 0.6 },
+  sniper:  { crack: 1.5, body: 1100, bodyQ: 0.7, thump: 40, thumpV: 2, dur: 0.18, tail: 1.3, drive: 5, mech: 0.2, vol: 1.4, rev: 0.85 },
+  pistol:  { crack: 0.9, body: 1800, bodyQ: 1.2, thump: 95, thumpV: 0.8, dur: 0.08, tail: 0.4, drive: 2.6, mech: 0.55, vol: 0.85, rev: 0.35 },
 };
-function gunSound(kind, vol = 1, pan = 0) {
-  if (!actx || vol < 0.01) return; audioBus(); const s = SND[kind], t = actx.currentTime;
-  const out = actx.createGain(); out.gain.value = vol * s.vol * 0.6; const p = actx.createStereoPanner(); p.pan.value = pan;
-  out.connect(p); p.connect(master); const send = actx.createGain(); send.gain.value = s.rev; p.connect(send).connect(reverb);
-  const n = actx.createBufferSource(); n.buffer = noiseBuf; n.playbackRate.value = 0.9 + Math.random() * 0.2;
-  const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(s.hp, t); f.frequency.exponentialRampToValueAtTime(250, t + s.dec);
-  const g = actx.createGain(); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + s.dec * 1.6);
-  n.connect(f).connect(g).connect(out); n.start(t); n.stop(t + s.dec * 2);
-  const o = actx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(s.boom * 1.4, t); o.frequency.exponentialRampToValueAtTime(s.boom * 0.35, t + s.boomDec);
-  const og = actx.createGain(); og.gain.setValueAtTime(1.1, t); og.gain.exponentialRampToValueAtTime(0.001, t + s.boomDec);
-  o.connect(og).connect(out); o.start(t); o.stop(t + s.boomDec + 0.05);
-  // mechanisches Klacken
-  const c = actx.createBufferSource(); c.buffer = noiseBuf; const cf = actx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 3200; cf.Q.value = 3;
-  const cg = actx.createGain(); cg.gain.setValueAtTime(0.5, t + 0.01); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.05); c.connect(cf).connect(cg).connect(out); c.start(t); c.stop(t + 0.06);
+let shaper = null, comp = null;
+function gunBus() {
+  if (comp) return; audioBus();
+  comp = actx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 6; comp.ratio.value = 6; comp.attack.value = 0.001; comp.release.value = 0.12; comp.connect(master);
 }
-function noiseHit(freq, dur, vol, q = 1, delay = 0) {
+const curves = {};
+function curve(k) { if (curves[k]) return curves[k]; const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } return curves[k] = c; }
+function gunSound(kind, vol = 1, pan = 0) {
+  if (!actx || vol < 0.01) return; gunBus(); const s = SND[kind] || SND.rifle, t = actx.currentTime;
+  const far = vol < 0.35; // Entfernte Schüsse: dumpfer + verzögerter Hall
+  const out = actx.createGain(); out.gain.value = vol * s.vol * 0.75;
+  const ws = actx.createWaveShaper(); ws.curve = curve(s.drive); ws.oversample = '2x';
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = far ? 1800 + vol * 6000 : 14000;
+  const p = actx.createStereoPanner(); p.pan.value = pan;
+  out.connect(ws).connect(lp).connect(p).connect(comp);
+  const send = actx.createGain(); send.gain.value = s.rev * (far ? 1.6 : 1); p.connect(send).connect(reverb);
+  const rnd = 0.94 + Math.random() * 0.12;
+  const noise = (type, f, q, g0, dur, delay = 0, rate = 1) => {
+    const n = actx.createBufferSource(); n.buffer = noiseBuf; n.playbackRate.value = rate * rnd;
+    const fl = actx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t + delay); g.gain.exponentialRampToValueAtTime(g0, t + delay + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + delay + dur);
+    n.connect(fl).connect(g).connect(out); n.start(t + delay); n.stop(t + delay + dur + 0.02); return fl;
+  };
+  // 1) Crack – extrem kurzer, heller Knall
+  noise('highpass', 2500, 0.7, 1.6 * s.crack, 0.018);
+  // 2) Körper – die "Stimme" der Waffe
+  const bf = noise('bandpass', s.body * rnd, s.bodyQ, 1.3, s.dur);
+  bf.frequency.setValueAtTime(s.body * 1.3 * rnd, t); bf.frequency.exponentialRampToValueAtTime(s.body * 0.6, t + s.dur);
+  // 3) Bass-Wumms
+  const o = actx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(s.thump * 2.4, t); o.frequency.exponentialRampToValueAtTime(s.thump * 0.6, t + 0.09);
+  const og = actx.createGain(); og.gain.setValueAtTime(s.thumpV * (far ? 0.6 : 1), t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.14 + s.dur);
+  o.connect(og).connect(out); o.start(t); o.stop(t + 0.2 + s.dur);
+  // 4) Schwanz – rollendes Echo
+  const tl = noise('lowpass', 900, 0.5, 0.35, s.tail, 0.01, 0.6);
+  tl.frequency.setValueAtTime(1600, t); tl.frequency.exponentialRampToValueAtTime(150, t + s.tail);
+  if (far) noise('lowpass', 600, 0.5, 0.25, s.tail * 0.8, 0.12 + Math.random() * 0.1, 0.5); // Echo von Wänden
+  // 5) Mechanik – Verschluss/Klacken (nur nah hörbar)
+  if (!far) { noise('bandpass', 4200, 4, 0.5 * s.mech, 0.03, 0.012); noise('bandpass', 2600, 5, 0.35 * s.mech, 0.025, 0.045); }
+}function noiseHit(freq, dur, vol, q = 1, delay = 0) {
   if (!actx) return; const t = actx.currentTime + delay; const n = actx.createBufferSource(); n.buffer = noiseBuf; n.playbackRate.value = 0.8 + Math.random() * 0.4;
   const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
   const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); n.connect(f).connect(g).connect(master); n.start(t); n.stop(t + dur + 0.02);
